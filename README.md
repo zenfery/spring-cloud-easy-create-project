@@ -7,12 +7,12 @@
 
 本项目维护两条版本线：
 
-| 版本 | Spring Boot 兼容范围 | Java 基线 | 分支 | 说明 |
-|------|---------------------|-----------|------|------|
-| **4.0.0** | Spring Boot **3.4+ / 4.x** | Java 17+ | `master-boot3_4` | 当前主开发线，一个 starter 版本同时兼容 Boot 3.4+ 与 4.x |
-| **1.1.3** | Spring Boot **2.x** | Java 8+ | `master` | 旧版本，仅供 Boot 2.x 项目使用，不再新增特性 |
+| 版本路线 | Spring Boot 兼容范围 | Java 基线 | 分支 | 说明 |
+|---------|---------------------|-----------|------|------|
+| **4.x.x** | Spring Boot **3.4+ / 4.x** | Java 17+ | `master-boot3_4` | 当前主开发线，一个 starter 版本同时兼容 Boot 3.4+ 与 4.x |
+| **1.x.x** | Spring Boot **2.x** | Java 8+ | `master` | 旧版本，仅供 Boot 2.x 项目使用，不再新增特性 |
 
-> 4.0.0 的核心思路：starter 中所有 Spring/Boot/Jackson 依赖声明为 `optional`，由消费方决定 Boot 版本，编译基线选 Boot 3.4.x（Spring Framework 6.2），仅使用 Framework 6/7 共存 API。
+> 4.x.x 路线的核心思路：starter 中所有 Spring/Boot/Jackson 依赖声明为 `optional`，由消费方决定 Boot 版本，编译基线选 Boot 3.4.x（Spring Framework 6.2），仅使用 Framework 6/7 共存 API。
 
 ## 1、支持的功能
 - Spring Rest 响应输出标准化。
@@ -21,7 +21,7 @@
 ## 2、快速开始
 ### 2.1、 引入包到项目中
 
-**4.0.0（Spring Boot 3.4+ / 4.x）**：
+**4.x.x（Spring Boot 3.4+ / 4.x）**：
 ```xml
 <dependency>
     <groupId>cc.zenfery</groupId>
@@ -36,7 +36,7 @@ dependencies {
 }
 ```
 
-**1.1.3（Spring Boot 2.x，旧项目回退用）**：
+**1.x.x（Spring Boot 2.x，旧项目回退用）**：
 ```xml
 <dependency>
     <groupId>cc.zenfery</groupId>
@@ -154,9 +154,9 @@ public class ResponseConfiguration {
 }
 ```
 
-## 4、4.0.0 兼容性改造要点（Spring Boot 3.4+ / 4.x）
+## 4、4.x.x 兼容性改造要点（Spring Boot 3.4+ / 4.x）
 
-4.0.0 相对 1.1.3 的核心改造（保证一个 starter 同时兼容 Boot 3.4+ 与 4.x）：
+4.x.x 路线相对 1.x.x 路线的核心改造（保证一个 starter 同时兼容 Boot 3.4+ 与 4.x）：
 
 - **Java 基线**：8 → 17（Spring Framework 6/7 共同基线）。
 - **命名空间**：`javax.servlet.*` → `jakarta.servlet.*`。
