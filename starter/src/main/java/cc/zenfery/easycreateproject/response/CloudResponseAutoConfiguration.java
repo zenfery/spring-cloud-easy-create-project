@@ -5,6 +5,7 @@ import cc.zenfery.easycreateproject.response.handler.DefaultCloudResponseHandler
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.apachecommons.CommonsLog;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.context.MessageSourceAutoConfiguration;
@@ -26,14 +27,14 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.Locale;
 
 @CommonsLog
-@Configuration
+@AutoConfiguration
 @AutoConfigureAfter({MessageSourceAutoConfiguration.class, CloudI18nAutoConfiguration.class})
 public class CloudResponseAutoConfiguration {
 
