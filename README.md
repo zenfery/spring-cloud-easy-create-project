@@ -3,25 +3,46 @@
 
 [TOC]
 
+## 版本线说明
+
+本项目维护两条版本线：
+
+| 版本 | Spring Boot 兼容范围 | Java 基线 | 分支 | 说明 |
+|------|---------------------|-----------|------|------|
+| **4.0.0** | Spring Boot **3.4+ / 4.x** | Java 17+ | `master-boot3_4` | 当前主开发线，一个 starter 版本同时兼容 Boot 3.4+ 与 4.x |
+| **1.1.3** | Spring Boot **2.x** | Java 8+ | `master` | 旧版本，仅供 Boot 2.x 项目使用，不再新增特性 |
+
+> 4.0.0 的核心思路：starter 中所有 Spring/Boot/Jackson 依赖声明为 `optional`，由消费方决定 Boot 版本，编译基线选 Boot 3.4.x（Spring Framework 6.2），仅使用 Framework 6/7 共存 API。
+
 ## 1、支持的功能
 - Spring Rest 响应输出标准化。
 - 响应内容国际化工具。
 
 ## 2、快速开始
 ### 2.1、 引入包到项目中
-maven 方式引入
+
+**4.0.0（Spring Boot 3.4+ / 4.x）**：
+```xml
+<dependency>
+    <groupId>cc.zenfery</groupId>
+    <artifactId>spring-cloud-easy-create-project-starter</artifactId>
+    <version>4.0.0</version>
+</dependency>
+```
+gradle 方式引入
+```gradle
+dependencies {
+    implementation 'cc.zenfery:spring-cloud-easy-create-project-starter:4.0.0'
+}
+```
+
+**1.1.3（Spring Boot 2.x，旧项目回退用）**：
 ```xml
 <dependency>
     <groupId>cc.zenfery</groupId>
     <artifactId>spring-cloud-easy-create-project-starter</artifactId>
     <version>1.1.3</version>
 </dependency>
-```
-gradle 方式引入
-```gradle
-dependencies {
-    implementation 'cc.zenfery:spring-cloud-easy-create-project-starter:1.1.3'
-}
 ```
 
 ### 2.2、响应输出标准化
@@ -30,11 +51,10 @@ dependencies {
 - 正确响应
 ```java
   @GetMapping("/hello")
-  public Map<String, String> hello(){
-    String hello = "hello world! curr time: " + new Date();
-    return new HashMap<>(){{
-      put("hello", hello);
-    }};
+  public Map<String, Object> hello(){
+    Map<String, Object> result = new HashMap<>();
+    result.put("hello", "hello world! curr time: " + new Date());
+    return result;
   }
 ```
 请求输出：
@@ -91,7 +111,7 @@ easycreateproject.response.enabled = false
 
 > 工具包处理异常的逻辑：
 > 
-> 根据 errorCode 查找国际化文件`message*.properties`, 找到对应的值赋给 msg 。
+> 根据 errorCode 查找国际化文件`message*.properties`, 找到对应的值赋给 msg 。 
 > 
 > 若国际化文件中不存在，则会采用 `ResponseException` 中传入的 msg 。
 
@@ -134,7 +154,33 @@ public class ResponseConfiguration {
 }
 ```
 
+## 4、4.0.0 兼容性改造要点（Spring Boot 3.4+ / 4.x）
+
+4.0.0 相对 1.1.3 的核心改造（保证一个 starter 同时兼容 Boot 3.4+ 与 4.x）：
+
+- **Java 基线**：8 → 17（Spring Framework 6/7 共同基线）。
+- **命名空间**：`javax.servlet.*` → `jakarta.servlet.*`。
+- **自动配置注册**：`META-INF/spring.factories` → `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`；配置类 `@Configuration` → `@AutoConfiguration`。
+- **依赖 optional 化**：starter 内 Spring/Boot/Jackson 依赖全部声明 `optional`，不锁定消费方 Boot 版本，由消费方引入的 Boot 决定实际版本。
+- **移除 Spring Cloud**：去掉未使用的 `spring-cloud-starter-openfeign` 依赖（响应格式化只需 spring-web/webmvc），不再需要 Spring Cloud BOM。
+- **Jackson 注解**：`@JsonValue` 包名 `com.fasterxml.jackson.annotation` 在 Jackson 3 中保持不变，无需改动。
+- **i18n 模块兼容性修复**：
+  - `CookieLocaleResolver`：`setCookieName` → 构造器 `new CookieLocaleResolver(cookieName)`（Spring 6 重构）。
+  - 移除 deprecated 的 `RequestContextUtils.getLocaleResolver(request)`，改为注入 `LocaleResolver` bean。
+  - `localeResolver` bean 加 `@AutoConfigureBefore(WebMvcAutoConfiguration.class)` + `@ConditionalOnMissingBean`，避免与 Spring 6+ 默认 `localeResolver` 冲突（`BeanDefinitionOverrideException`）。
+- **示例模块**：保留 `example/boot2x` 不动；新增 `example/boot4x`（Boot 3.4.x 基线，jakarta 化，含 i18n 验证）。
+
+### 已知限制（原项目就存在，非迁移引入）
+- Controller 直接返回 `String` 时，格式化包装会将 body 改为 Map，但 Spring MVC 按 String 返回类型预选了 `StringHttpMessageConverter`，导致类型不匹配。建议 Controller 返回对象/Map 而非裸 String。
+
 ## 发布历史
+### 4.0.0 2026-12-22
+- 升级：兼容 Spring Boot 3.4+ 与 4.x（Spring Framework 6.2/7.x），Java 17 基线。
+- 改造：javax → jakarta、spring.factories → AutoConfiguration.imports、依赖 optional 化。
+- 移除：未使用的 spring-cloud-starter-openfeign 与 Spring Cloud BOM。
+- 修复：i18n 模块 CookieLocaleResolver 构造器、RequestContextUtils deprecated、localeResolver bean 冲突。
+- 新增：example/boot4x 示例模块。
+
 ### 1.1.3 2024-01-08
 - 修改：出现异常优先从国际化message中查找信息，若查找不到，则取异常 ResponseException 中指定的 msg。
 - 解决：异常出现时，视图一直返回 "error" 字符串，导致Spring获取错误的消息转器，导致消息转换异常，进而导致不响应开发者格式化结果。
