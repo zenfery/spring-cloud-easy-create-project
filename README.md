@@ -189,8 +189,10 @@ public class ResponseConfiguration {
 - Controller 直接返回 `String` 时，格式化包装会将 body 改为 Map，但 Spring MVC 按 String 返回类型预选了 `StringHttpMessageConverter`，导致类型不匹配。建议 Controller 返回对象/Map 而非裸 String。
 
 ## 发布历史
-### 4.0.1（未发布）
+### 4.0.0-SNAPSHOT（开发中）
 - 新增：响应格式化跳过路径可配置（`easycreateproject.response.exclude-paths`，Ant 通配 + 逗号分隔），内置默认跳过路径（actuator/springdoc/webjars）可用 `easycreateproject.response.include-default-excludes` 开关。向下兼容：不配置时行为不变。
+- 修复：异常响应 HTTP 状态码区分（ResponseException/参数校验→400，其它→500）。
+- chore：发布仓库迁移到 Central Publishing Portal（旧 OSSRH 已停用）。
 
 ### 4.0.0 2026-12-22
 - 升级：兼容 Spring Boot 3.4+ 与 4.x（Spring Framework 6.2/7.x），Java 17 基线。
