@@ -1,0 +1,21 @@
+{
+  "properties": [
+    {
+      "name": "easycreateproject.response.enabled",
+      "type": "java.lang.Boolean",
+      "description": "是否启用响应格式化，默认 true。",
+      "defaultValue": true
+    },
+    {
+      "name": "easycreateproject.response.exclude-paths",
+      "type": "java.lang.String",
+      "description": "跳过响应格式化的路径，逗号分隔的 Ant 通配表达式（如 /api/raw/**,/v3/export/**）。在内置默认基础上追加。"
+    },
+    {
+      "name": "easycreateproject.response.include-default-excludes",
+      "type": "java.lang.Boolean",
+      "description": "是否启用内置默认跳过路径（actuator / springdoc / webjars），默认 true。设为 false 则只用 exclude-paths。",
+      "defaultValue": true
+    }
+  ]
+}

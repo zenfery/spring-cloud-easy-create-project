@@ -9,6 +9,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.context.MessageSourceAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -19,6 +20,7 @@ import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.http.server.ServletServerHttpResponse;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -36,6 +38,7 @@ import java.util.Locale;
 @CommonsLog
 @AutoConfiguration
 @AutoConfigureAfter({MessageSourceAutoConfiguration.class, CloudI18nAutoConfiguration.class})
+@EnableConfigurationProperties(CloudResponseProperties.class)
 public class CloudResponseAutoConfiguration {
 
     private static final String REQUEST_ATTR_STATUS = CloudResponseAutoConfiguration.class.getName() + "." + "_STATUS_";
@@ -118,6 +121,10 @@ public class CloudResponseAutoConfiguration {
             }
             request.setAttribute(REQUEST_ATTR_MSG, lastMsg);
 
+            // HTTP 状态码：已知问题（ResponseException / 参数校验）→ 400，其它异常 → 500
+            int httpStatus = (e instanceof ResponseException || e instanceof MethodArgumentNotValidException)
+                    ? HttpServletResponse.SC_BAD_REQUEST : HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+            response.setStatus(httpStatus);
 
             // 出现异常时，组装响应结果，（注：在此处理是为了让 spring 根据结果来判定需要什么样的结果处理器）
             // 响应结果将传给 CloudCommonResponseBodyAdvice.beforeBodyWrite() 进行进一步的处理；
@@ -156,6 +163,24 @@ public class CloudResponseAutoConfiguration {
     @ControllerAdvice
     public class CloudCommonResponseBodyAdvice implements ResponseBodyAdvice<Object>{
 
+        private final AntPathMatcher pathMatcher = new AntPathMatcher();
+
+        @Autowired
+        private CloudResponseProperties cloudResponseProperties;
+
+        private volatile List<String> excludePaths;
+
+        private List<String> getExcludePaths() {
+            if (excludePaths == null) {
+                synchronized (this) {
+                    if (excludePaths == null) {
+                        excludePaths = cloudResponseProperties.resolveExcludePaths();
+                    }
+                }
+            }
+            return excludePaths;
+        }
+
         @Override
         public boolean supports(MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
             log.debug(returnType + " : "+converterType);
@@ -173,8 +198,11 @@ public class CloudResponseAutoConfiguration {
             log.debug(contextPath);
             String path = httpServletRequest.getRequestURI().replaceFirst(contextPath, "");
             log.debug(path);
-            if(path.startsWith("/actuator")){
-                return body;
+            // 命中跳过路径（actuator / springdoc / webjars 内置默认 + 用户配置 exclude-paths）则透传，不接管响应格式
+            for (String pattern : getExcludePaths()) {
+                if (pathMatcher.match(pattern, path)) {
+                    return body;
+                }
             }
 
             Status status = (Status) httpServletRequest.getAttribute(REQUEST_ATTR_STATUS);

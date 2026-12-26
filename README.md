@@ -106,7 +106,22 @@ easycreateproject.response.enabled = true
 easycreateproject.response.enabled = false
 ```
 
-### 3.1.2、ResponseException
+### 3.1.2、跳过响应格式化的路径
+默认跳过 actuator / springdoc(swagger) / webjars 等端点，不接管其响应格式。若有业务接口（如原始透传、二进制下载等）不希望被格式化，可配置 `exclude-paths` 追加跳过路径，支持 Spring `AntPathMatcher` 通配表达式，逗号分隔：
+
+```properties
+# 在内置默认基础上追加跳过路径
+easycreateproject.response.exclude-paths = /api/raw/**,/v3/export/**
+
+# 关闭内置默认跳过（actuator/springdoc/webjars），只用上面的用户配置
+easycreateproject.response.include-default-excludes = false
+```
+
+- `exclude-paths`：逗号分隔的 Ant 通配表达式，默认空。在内置默认基础上追加。
+- `include-default-excludes`：是否启用内置默认跳过路径（`/actuator/**`、`/v3/api-docs/**`、`/swagger-ui/**`、`/swagger-resources/**`、`/webjars/**`），默认 `true`。设为 `false` 则只用 `exclude-paths`。
+- 不配置时行为与历史版本一致（内置默认跳过生效，无用户追加）。
+
+### 3.1.3、ResponseException
 建议应用中，出现异常抛出`cc.zenfery.easycreateproject.response.ResponseException`类型的异常。直接抛出 `ResponseException` 异常，或者自定义 `ResponseException` 类的子类。
 
 > 工具包处理异常的逻辑：
@@ -116,7 +131,7 @@ easycreateproject.response.enabled = false
 > 若国际化文件中不存在，则会采用 `ResponseException` 中传入的 msg 。
 
 
-### 3.1.3、 自定义响应格式
+### 3.1.4、 自定义响应格式
 工具包自带一些处理器：
 - `DefaultCloudResponseHandler` 默认格式处理器。
 - `CamelBodyCloudResponseHandler` 驼峰 body 格式处理器。
@@ -174,6 +189,9 @@ public class ResponseConfiguration {
 - Controller 直接返回 `String` 时，格式化包装会将 body 改为 Map，但 Spring MVC 按 String 返回类型预选了 `StringHttpMessageConverter`，导致类型不匹配。建议 Controller 返回对象/Map 而非裸 String。
 
 ## 发布历史
+### 4.0.1（未发布）
+- 新增：响应格式化跳过路径可配置（`easycreateproject.response.exclude-paths`，Ant 通配 + 逗号分隔），内置默认跳过路径（actuator/springdoc/webjars）可用 `easycreateproject.response.include-default-excludes` 开关。向下兼容：不配置时行为不变。
+
 ### 4.0.0 2026-12-22
 - 升级：兼容 Spring Boot 3.4+ 与 4.x（Spring Framework 6.2/7.x），Java 17 基线。
 - 改造：javax → jakarta、spring.factories → AutoConfiguration.imports、依赖 optional 化。
